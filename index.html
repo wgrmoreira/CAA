@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Minha Prancha — Comunicação Alternativa</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: var(--font-sans);
+      background-color: #FFFBF5;
+      color: #1E293B;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      overscroll-behavior: none;
+    }
+
+    .aac-card {
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.12s ease;
+      will-change: transform;
+    }
+
+    .aac-card:active {
+      transform: translateY(4px) scale(0.97);
+    }
+
+    .aac-card.is-speaking {
+      transform: scale(1.03);
+      z-index: 10;
+      animation: cardPulse 0.65s ease-in-out infinite alternate;
+    }
+
+    @keyframes cardPulse {
+      from {
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.35), 0 12px 24px -6px rgba(15, 23, 42, 0.18);
+      }
+      to {
+        box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.55), 0 16px 30px -6px rgba(15, 23, 42, 0.22);
+      }
+    }
+
+    @keyframes waveBar {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+
+    .wave-bar {
+      animation: waveBar 0.55s ease-in-out infinite;
+      transform-origin: center;
+    }
+
+    .wave-bar:nth-child(2) { animation-delay: 0.12s; }
+    .wave-bar:nth-child(3) { animation-delay: 0.24s; }
+
+    /* Ensure comfortable fit on landscape mobile & tablets */
+    @media (orientation: landscape) and (max-height: 540px) {
+      .cards-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        gap: 0.65rem !important;
+      }
+      .aac-card {
+        padding: 0.5rem !important;
+      }
+      .aac-icon-wrap {
+        width: 3.5rem !important;
+        height: 3.5rem !important;
+      }
+      .aac-label {
+        font-size: 1.05rem !important;
+        margin-top: 0.25rem !important;
+      }
+    }
+  </style>
+</head>
+<body class="flex flex-col min-h-dvh bg-[#FFFBF5]">
+  <!-- Top Bar -->
+  <header class="w-full max-w-5xl mx-auto px-3 pt-3 pb-2 sm:px-6 sm:pt-4 flex items-center justify-between gap-2 shrink-0">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-amber-400 border-b-4 border-amber-500 flex items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+        <svg class="w-6 h-6 text-slate-900" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-800 truncate">Minha Prancha</h1>
+        <p class="text-xs font-medium text-slate-500 hidden sm:block">Toque em uma figura para falar</p>
+      </div>
+    </div>
+
+    <!-- Active / Last Spoken Pill + Settings -->
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        id="repeatBtn"
+        type="button"
+        aria-label="Repetir última palavra"
+        class="hidden items-center gap-2 px-3.5 py-2 rounded-2xl bg-white border-2 border-slate-200 border-b-4 text-slate-800 font-bold text-sm sm:text-base shadow-sm active:translate-y-0.5 transition-all"
+      >
+        <span id="speakingWaves" class="hidden items-center gap-0.5 h-4" aria-hidden="true">
+          <span class="wave-bar w-1 h-4 bg-blue-500 rounded-full"></span>
+          <span class="wave-bar w-1 h-4 bg-blue-500 rounded-full"></span>
+          <span class="wave-bar w-1 h-4 bg-blue-500 rounded-full"></span>
+        </span>
+        <svg id="repeatIcon" class="w-4 h-4 text-blue-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+        <span id="lastSpokenLabel" class="truncate max-w-[110px] sm:max-w-[160px]"></span>
+      </button>
+
+      <button
+        id="settingsBtn"
+        type="button"
+        aria-label="Configurações de voz"
+        class="w-11 h-11 rounded-2xl bg-white border-2 border-slate-200 border-b-4 flex items-center justify-center text-slate-600 hover:text-slate-900 hover:bg-slate-50 active:translate-y-0.5 transition-all shadow-sm"
+      >
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main AAC Board Grid -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-3 pb-4 pt-1 sm:px-6 sm:pb-6 flex flex-col">
+    <div
+      id="boardGrid"
+      class="cards-grid flex-1 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-5 auto-rows-fr"
+      role="group"
+      aria-label="Comandos de comunicação"
+    >
+      <!-- Cards rendered by JS -->
+    </div>
+  </main>
+
+  <!-- Toast for speech fallback or info -->
+  <div
+    id="toast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-opacity duration-200 max-w-[90vw] text-center"
+  ></div>
+
+  <!-- Settings Modal for Parents / Caregivers -->
+  <div
+    id="settingsModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settingsTitle"
+  >
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-slate-100 p-5 sm:p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h2 id="settingsTitle" class="text-lg font-extrabold text-slate-800">Configurações de Voz</h2>
+        <button
+          id="closeSettingsBtn"
+          type="button"
+          aria-label="Fechar configurações"
+          class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Speech Rate -->
+      <div class="space-y-2">
+        <label class="block text-sm font-bold text-slate-700">Velocidade da fala</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="rateSlowBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-2xl border-2 font-bold text-sm transition-all"
+          >
+            Mais devagar
+          </button>
+          <button
+            id="rateNormalBtn"
+            type="button"
+            class="py-2.5 px-3 rounded-2xl border-2 font-bold text-sm transition-all"
+          >
+            Normal
+          </button>
+        </div>
+      </div>
+
+      <!-- Voice Selection -->
+      <div class="space-y-2">
+        <label for="voiceSelect" class="block text-sm font-bold text-slate-700">Voz em Português</label>
+        <select
+          id="voiceSelect"
+          class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-slate-200 bg-slate-50 text-slate-800 text-sm font-semibold focus:outline-none focus:border-blue-500"
+        >
+          <option value="">Padrão do aparelho (Português)</option>
+        </select>
+        <p id="voiceHint" class="text-xs text-slate-500">
+          O áudio usa a voz em português instalada no seu celular ou computador.
+        </p>
+      </div>
+
+      <!-- Test Audio Button -->
+      <div class="pt-1 flex gap-2.5">
+        <button
+          id="testVoiceBtn"
+          type="button"
+          class="flex-1 py-3 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm border-b-4 border-blue-800 active:translate-y-0.5 transition-all"
+        >
+          Testar Áudio
+        </button>
+        <button
+          id="doneSettingsBtn"
+          type="button"
+          class="py-3 px-5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm border-b-4 border-slate-300 active:translate-y-0.5 transition-all"
+        >
+          Pronto
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CARDS = [
+      {
+        id: 'banheiro',
+        label: 'Banheiro',
+        speech: 'Banheiro',
+        bg: 'bg-sky-100',
+        border: 'border-sky-400',
+        text: 'text-sky-950',
+        badgeBg: 'bg-sky-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <rect x="26" y="18" width="40" height="36" rx="8" fill="#FFFFFF" stroke="#0284C7" stroke-width="5"/>
+            <rect x="33" y="24" width="12" height="6" rx="3" fill="#38BDF8"/>
+            <path d="M24 56 H94 C94 78 78 90 59 90 C40 90 24 78 24 56 Z" fill="#FFFFFF" stroke="#0284C7" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="22" y="52" width="74" height="10" rx="5" fill="#7DD3FC" stroke="#0284C7" stroke-width="4.5"/>
+            <path d="M40 88 L36 104 H80 L76 88" fill="#E0F2FE" stroke="#0284C7" stroke-width="5" stroke-linejoin="round"/>
+            <rect x="30" y="100" width="56" height="8" rx="4" fill="#FFFFFF" stroke="#0284C7" stroke-width="4"/>
+          </svg>
+        `
+      },
+      {
+        id: 'agua',
+        label: 'Água',
+        speech: 'Água',
+        bg: 'bg-cyan-100',
+        border: 'border-cyan-400',
+        text: 'text-cyan-950',
+        badgeBg: 'bg-cyan-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <path d="M32 30 L40 100 C40.5 104 44 106 48 106 H72 C76 106 79.5 104 80 100 L88 30 Z" fill="#FFFFFF" stroke="#0891B2" stroke-width="5" stroke-linejoin="round"/>
+            <path d="M36 56 Q48 50 60 56 T84 56 L79 98 C78.5 101 76 103 72 103 H48 C44 103 41.5 101 41 98 Z" fill="#22D3EE"/>
+            <path d="M48 44 C48 44 38 30 48 18 C58 30 48 44 48 44 Z" fill="#38BDF8" stroke="#0891B2" stroke-width="3.5" stroke-linejoin="round"/>
+            <ellipse cx="60" cy="30" rx="28" ry="6" fill="#ECFEFF" stroke="#0891B2" stroke-width="4.5"/>
+            <circle cx="52" cy="76" r="4" fill="#FFFFFF" opacity="0.85"/>
+            <circle cx="67" cy="84" r="3" fill="#FFFFFF" opacity="0.85"/>
+          </svg>
+        `
+      },
+      {
+        id: 'triste',
+        label: 'Triste',
+        speech: 'Triste',
+        bg: 'bg-indigo-100',
+        border: 'border-indigo-400',
+        text: 'text-indigo-950',
+        badgeBg: 'bg-indigo-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="60" r="44" fill="#A5B4FC" stroke="#4338CA" stroke-width="5"/>
+            <path d="M36 44 L48 49" stroke="#312E81" stroke-width="4.5" stroke-linecap="round"/>
+            <path d="M84 44 L72 49" stroke="#312E81" stroke-width="4.5" stroke-linecap="round"/>
+            <circle cx="44" cy="56" r="5" fill="#1E1B4B"/>
+            <circle cx="76" cy="56" r="5" fill="#1E1B4B"/>
+            <path d="M42 84 Q60 68 78 84" fill="none" stroke="#1E1B4B" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M82 64 C82 64 90 74 82 81 C74 74 82 64 82 64 Z" fill="#38BDF8" stroke="#0284C7" stroke-width="3"/>
+          </svg>
+        `
+      },
+      {
+        id: 'feliz',
+        label: 'Feliz',
+        speech: 'Feliz',
+        bg: 'bg-amber-100',
+        border: 'border-amber-400',
+        text: 'text-amber-950',
+        badgeBg: 'bg-amber-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="60" r="44" fill="#FDE047" stroke="#D97706" stroke-width="5"/>
+            <circle cx="36" cy="66" r="6.5" fill="#FB7185" opacity="0.65"/>
+            <circle cx="84" cy="66" r="6.5" fill="#FB7185" opacity="0.65"/>
+            <path d="M37 52 Q44 43 51 52" fill="none" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+            <path d="M69 52 Q76 43 83 52" fill="none" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+            <path d="M38 69 Q60 93 82 69" fill="#FFFFFF" stroke="#1E293B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 'raiva',
+        label: 'Raiva',
+        speech: 'Raiva',
+        bg: 'bg-red-100',
+        border: 'border-red-400',
+        text: 'text-red-950',
+        badgeBg: 'bg-red-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="62" r="44" fill="#FCA5A5" stroke="#DC2626" stroke-width="5"/>
+            <path d="M34 45 L51 54" stroke="#7F1D1D" stroke-width="6" stroke-linecap="round"/>
+            <path d="M86 45 L69 54" stroke="#7F1D1D" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="44" cy="59" r="5" fill="#450A0A"/>
+            <circle cx="76" cy="59" r="5" fill="#450A0A"/>
+            <path d="M42 84 Q60 72 78 84" fill="none" stroke="#450A0A" stroke-width="5.5" stroke-linecap="round"/>
+            <path d="M26 26 L34 34 M22 36 L30 38" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+            <path d="M94 26 L86 34 M98 36 L90 38" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 'sim',
+        label: 'Sim',
+        speech: 'Sim',
+        bg: 'bg-emerald-100',
+        border: 'border-emerald-500',
+        text: 'text-emerald-950',
+        badgeBg: 'bg-emerald-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="60" r="44" fill="#22C55E" stroke="#15803D" stroke-width="5"/>
+            <path d="M36 62 L53 79 L86 42" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 'nao',
+        label: 'Não',
+        speech: 'Não',
+        bg: 'bg-rose-100',
+        border: 'border-rose-500',
+        text: 'text-rose-950',
+        badgeBg: 'bg-rose-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <circle cx="60" cy="60" r="44" fill="#F43F5E" stroke="#BE123C" stroke-width="5"/>
+            <path d="M40 40 L80 80 M80 40 L40 80" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
+          </svg>
+        `
+      },
+      {
+        id: 'brincar',
+        label: 'Brincar',
+        speech: 'Brincar',
+        bg: 'bg-purple-100',
+        border: 'border-purple-400',
+        text: 'text-purple-950',
+        badgeBg: 'bg-purple-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <!-- Building Blocks & Ball -->
+            <rect x="20" y="64" width="36" height="36" rx="7" fill="#FACC15" stroke="#A16207" stroke-width="4.5"/>
+            <text x="38" y="89" text-anchor="middle" font-size="20" font-weight="900" fill="#713F12">A</text>
+            <rect x="52" y="64" width="36" height="36" rx="7" fill="#38BDF8" stroke="#0369A1" stroke-width="4.5"/>
+            <text x="70" y="89" text-anchor="middle" font-size="20" font-weight="900" fill="#0C4A6E">B</text>
+            <rect x="36" y="30" width="36" height="36" rx="7" fill="#C084FC" stroke="#7E22CE" stroke-width="4.5"/>
+            <polygon points="54,39 57,46 65,46 59,51 61,58 54,54 47,58 49,51 43,46 51,46" fill="#FEF08A"/>
+            <circle cx="92" cy="40" r="14" fill="#FB7185" stroke="#BE123C" stroke-width="4"/>
+            <path d="M84 30 Q92 40 84 50" fill="none" stroke="#FFE4E6" stroke-width="3" stroke-linecap="round"/>
+          </svg>
+        `
+      }
+    ];
+
+    // State
+    let selectedRate = 0.92;
+    let selectedVoiceURI = '';
+    let availablePtVoices = [];
+    let lastCard = null;
+    let activeTimeout = null;
+    let toastTimeout = null;
+
+    // Load saved settings safely
+    try {
+      const savedRate = localStorage.getItem('caa_rate');
+      const savedVoice = localStorage.getItem('caa_voice');
+      if (savedRate) selectedRate = parseFloat(savedRate) || 0.92;
+      if (savedVoice) selectedVoiceURI = savedVoice;
+    } catch (_) {}
+
+    const boardGrid = document.getElementById('boardGrid');
+    const repeatBtn = document.getElementById('repeatBtn');
+    const lastSpokenLabel = document.getElementById('lastSpokenLabel');
+    const speakingWaves = document.getElementById('speakingWaves');
+    const repeatIcon = document.getElementById('repeatIcon');
+    const settingsBtn = document.getElementById('settingsBtn');
+    const settingsModal = document.getElementById('settingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const doneSettingsBtn = document.getElementById('doneSettingsBtn');
+    const rateSlowBtn = document.getElementById('rateSlowBtn');
+    const rateNormalBtn = document.getElementById('rateNormalBtn');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const testVoiceBtn = document.getElementById('testVoiceBtn');
+    const toast = document.getElementById('toast');
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2600);
+    }
+
+    function populateVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const ptVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+      // Prefer pt-BR first
+      ptVoices.sort((a, b) => {
+        const aBr = a.lang.toLowerCase() === 'pt-br' ? 0 : 1;
+        const bBr = b.lang.toLowerCase() === 'pt-br' ? 0 : 1;
+        return aBr - bBr;
+      });
+      availablePtVoices = ptVoices;
+
+      voiceSelect.innerHTML = '<option value="">Padrão do aparelho (Português)</option>';
+      ptVoices.forEach(voice => {
+        const opt = document.createElement('option');
+        opt.value = voice.voiceURI;
+        opt.textContent = `${voice.name} (${voice.lang})`;
+        if (voice.voiceURI === selectedVoiceURI) {
+          opt.selected = true;
+        }
+        voiceSelect.appendChild(opt);
+      });
+    }
+
+    if ('speechSynthesis' in window) {
+      populateVoices();
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+
+    function setSpeakingVisual(cardId, isSpeaking) {
+      document.querySelectorAll('.aac-card').forEach(el => {
+        el.classList.remove('is-speaking', 'ring-4', 'ring-blue-500');
+      });
+
+      if (isSpeaking && cardId) {
+        const activeEl = document.getElementById(`card-${cardId}`);
+        if (activeEl) {
+          activeEl.classList.add('is-speaking');
+        }
+        speakingWaves.classList.remove('hidden');
+        speakingWaves.classList.add('flex');
+        repeatIcon.classList.add('hidden');
+      } else {
+        speakingWaves.classList.add('hidden');
+        speakingWaves.classList.remove('flex');
+        repeatIcon.classList.remove('hidden');
+      }
+    }
+
+    function speakCard(card) {
+      lastCard = card;
+      lastSpokenLabel.textContent = card.label;
+      repeatBtn.classList.remove('hidden');
+      repeatBtn.classList.add('flex');
+
+      clearTimeout(activeTimeout);
+      setSpeakingVisual(card.id, true);
+
+      if (!('speechSynthesis' in window)) {
+        showToast(`Selecionado: ${card.label} (áudio não suportado neste navegador)`);
+        activeTimeout = setTimeout(() => setSpeakingVisual(null, false), 1100);
+        return;
+      }
+
+      try {
+        window.speechSynthesis.cancel();
+
+        const utterance = new SpeechSynthesisUtterance(card.speech);
+        utterance.lang = 'pt-BR';
+        utterance.rate = selectedRate;
+        utterance.pitch = 1.05;
+        utterance.volume = 1.0;
+
+        if (availablePtVoices.length > 0) {
+          const chosen = availablePtVoices.find(v => v.voiceURI === selectedVoiceURI) || availablePtVoices[0];
+          if (chosen) utterance.voice = chosen;
+        }
+
+        utterance.onend = () => {
+          clearTimeout(activeTimeout);
+          setSpeakingVisual(null, false);
+        };
+
+        utterance.onerror = () => {
+          clearTimeout(activeTimeout);
+          setSpeakingVisual(null, false);
+        };
+
+        window.speechSynthesis.speak(utterance);
+
+        // Safety fallback in case onend doesn't fire on some mobile browsers
+        activeTimeout = setTimeout(() => {
+          setSpeakingVisual(null, false);
+        }, 2000);
+      } catch (err) {
+        showToast(`Selecionado: ${card.label}`);
+        activeTimeout = setTimeout(() => setSpeakingVisual(null, false), 1100);
+      }
+    }
+
+    function renderBoard() {
+      boardGrid.innerHTML = '';
+      CARDS.forEach((card, index) => {
+        const btn = document.createElement('button');
+        btn.id = `card-${card.id}`;
+        btn.type = 'button';
+        btn.setAttribute('aria-label', card.label);
+        btn.className = [
+          'aac-card',
+          'relative flex flex-col items-center justify-center',
+          'w-full h-full min-h-[120px] sm:min-h-[150px]',
+          'p-3 sm:p-5 rounded-3xl',
+          'border-2 border-b-[6px]',
+          'shadow-sm cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500',
+          card.bg,
+          card.border,
+          card.text
+        ].join(' ');
+
+        btn.innerHTML = `
+          <div class="aac-icon-wrap w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 flex items-center justify-center pointer-events-none">
+            ${card.svg}
+          </div>
+          <span class="aac-label mt-2 sm:mt-3 px-3 py-0.5 rounded-full ${card.badgeBg} text-xl sm:text-2xl font-extrabold tracking-tight pointer-events-none">
+            ${card.label}
+          </span>
+        `;
+
+        btn.addEventListener('click', () => speakCard(card));
+        boardGrid.appendChild(btn);
+      });
+    }
+
+    function updateRateButtons() {
+      const isSlow = selectedRate < 0.85;
+      if (isSlow) {
+        rateSlowBtn.className = 'py-2.5 px-3 rounded-2xl border-2 font-bold text-sm bg-blue-50 border-blue-500 text-blue-800';
+        rateNormalBtn.className = 'py-2.5 px-3 rounded-2xl border-2 font-bold text-sm bg-white border-slate-200 text-slate-600';
+      } else {
+        rateNormalBtn.className = 'py-2.5 px-3 rounded-2xl border-2 font-bold text-sm bg-blue-50 border-blue-500 text-blue-800';
+        rateSlowBtn.className = 'py-2.5 px-3 rounded-2xl border-2 font-bold text-sm bg-white border-slate-200 text-slate-600';
+      }
+    }
+
+    function openSettings() {
+      populateVoices();
+      updateRateButtons();
+      settingsModal.classList.remove('hidden');
+      settingsModal.classList.add('flex');
+    }
+
+    function closeSettings() {
+      settingsModal.classList.add('hidden');
+      settingsModal.classList.remove('flex');
+    }
+
+    repeatBtn.addEventListener('click', () => {
+      if (lastCard) speakCard(lastCard);
+    });
+
+    settingsBtn.addEventListener('click', openSettings);
+    closeSettingsBtn.addEventListener('click', closeSettings);
+    doneSettingsBtn.addEventListener('click', closeSettings);
+
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    rateSlowBtn.addEventListener('click', () => {
+      selectedRate = 0.72;
+      try { localStorage.setItem('caa_rate', String(selectedRate)); } catch (_) {}
+      updateRateButtons();
+    });
+
+    rateNormalBtn.addEventListener('click', () => {
+      selectedRate = 0.92;
+      try { localStorage.setItem('caa_rate', String(selectedRate)); } catch (_) {}
+      updateRateButtons();
+    });
+
+    voiceSelect.addEventListener('change', (e) => {
+      selectedVoiceURI = e.target.value;
+      try { localStorage.setItem('caa_voice', selectedVoiceURI); } catch (_) {}
+    });
+
+    testVoiceBtn.addEventListener('click', () => {
+      speakCard({ id: 'feliz', label: 'Olá! Voz pronta.', speech: 'Olá! A prancha está pronta para falar.' });
+    });
+
+    // Keyboard shortcuts 1-8 for desktop testing
+    document.addEventListener('keydown', (e) => {
+      if (!settingsModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') closeSettings();
+        return;
+      }
+      const idx = parseInt(e.key, 10) - 1;
+      if (idx >= 0 && idx < CARDS.length) {
+        speakCard(CARDS[idx]);
+      }
+    });
+
+    renderBoard();
+  </script>
+</body>
+</html>
