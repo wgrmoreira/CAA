@@ -67,21 +67,22 @@
     .wave-bar:nth-child(3) { animation-delay: 0.24s; }
 
     /* Ensure comfortable fit on landscape mobile & tablets */
-    @media (orientation: landscape) and (max-height: 540px) {
+    @media (orientation: landscape) and (max-height: 480px) {
       .cards-grid {
-        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        gap: 0.65rem !important;
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 0.5rem !important;
       }
       .aac-card {
-        padding: 0.5rem !important;
+        padding: 0.4rem !important;
+        min-height: 88px !important;
       }
       .aac-icon-wrap {
-        width: 3.5rem !important;
-        height: 3.5rem !important;
+        width: 3rem !important;
+        height: 3rem !important;
       }
       .aac-label {
-        font-size: 1.05rem !important;
-        margin-top: 0.25rem !important;
+        font-size: 0.95rem !important;
+        margin-top: 0.2rem !important;
       }
     }
   </style>
@@ -141,7 +142,7 @@
   <main class="flex-1 w-full max-w-5xl mx-auto px-3 pb-4 pt-1 sm:px-6 sm:pb-6 flex flex-col">
     <div
       id="boardGrid"
-      class="cards-grid flex-1 grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4 md:gap-5 auto-rows-fr"
+      class="cards-grid flex-1 grid grid-cols-3 gap-2.5 sm:gap-3.5 md:gap-4 auto-rows-fr"
       role="group"
       aria-label="Comandos de comunicação"
     >
@@ -270,6 +271,32 @@
             <ellipse cx="60" cy="30" rx="28" ry="6" fill="#ECFEFF" stroke="#0891B2" stroke-width="4.5"/>
             <circle cx="52" cy="76" r="4" fill="#FFFFFF" opacity="0.85"/>
             <circle cx="67" cy="84" r="3" fill="#FFFFFF" opacity="0.85"/>
+          </svg>
+        `
+      },
+      {
+        id: 'fome',
+        label: 'Fome',
+        speech: 'Fome',
+        bg: 'bg-orange-100',
+        border: 'border-orange-400',
+        text: 'text-orange-950',
+        badgeBg: 'bg-orange-200/80',
+        svg: `
+          <svg viewBox="0 0 120 120" class="w-full h-full" aria-hidden="true">
+            <!-- Fork -->
+            <path d="M22 24 V48 C22 54 27 57 30 57 V98" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>
+            <path d="M16 24 V42 M28 24 V42" fill="none" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+            <!-- Spoon -->
+            <ellipse cx="98" cy="36" rx="8" ry="13" fill="#FDBA74" stroke="#EA580C" stroke-width="4.5"/>
+            <path d="M98 49 V98" fill="none" stroke="#EA580C" stroke-width="5" stroke-linecap="round"/>
+            <!-- Plate -->
+            <circle cx="60" cy="62" r="31" fill="#FFFFFF" stroke="#EA580C" stroke-width="5"/>
+            <circle cx="60" cy="62" r="22" fill="#FFF7ED" stroke="#FDBA74" stroke-width="3"/>
+            <!-- Food on plate -->
+            <circle cx="53" cy="66" r="9" fill="#FACC15" stroke="#CA8A04" stroke-width="2.5"/>
+            <circle cx="68" cy="66" r="8" fill="#4ADE80" stroke="#16A34A" stroke-width="2.5"/>
+            <circle cx="60" cy="53" r="7" fill="#FB7185" stroke="#E11D48" stroke-width="2.5"/>
           </svg>
         `
       },
@@ -539,9 +566,9 @@
         btn.className = [
           'aac-card',
           'relative flex flex-col items-center justify-center',
-          'w-full h-full min-h-[120px] sm:min-h-[150px]',
-          'p-3 sm:p-5 rounded-3xl',
-          'border-2 border-b-[6px]',
+          'w-full h-full min-h-[96px] sm:min-h-[124px]',
+          'p-2 sm:p-3.5 rounded-3xl',
+          'border-2 border-b-[5px]',
           'shadow-sm cursor-pointer focus:outline-none focus-visible:ring-4 focus-visible:ring-blue-500',
           card.bg,
           card.border,
@@ -549,10 +576,10 @@
         ].join(' ');
 
         btn.innerHTML = `
-          <div class="aac-icon-wrap w-20 h-20 sm:w-24 sm:h-24 md:w-28 md:h-28 flex items-center justify-center pointer-events-none">
+          <div class="aac-icon-wrap w-14 h-14 sm:w-20 sm:h-20 md:w-22 md:h-22 flex items-center justify-center pointer-events-none">
             ${card.svg}
           </div>
-          <span class="aac-label mt-2 sm:mt-3 px-3 py-0.5 rounded-full ${card.badgeBg} text-xl sm:text-2xl font-extrabold tracking-tight pointer-events-none">
+          <span class="aac-label mt-1.5 sm:mt-2 px-2.5 py-0.5 rounded-full ${card.badgeBg} text-base sm:text-xl font-extrabold tracking-tight pointer-events-none">
             ${card.label}
           </span>
         `;
